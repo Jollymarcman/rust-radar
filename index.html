@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#111a1d">
+<title>Rust Radar · FFA</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10171b;color:#f2f4ef;font:15px system-ui,sans-serif}header,.row,.tools,.status,.brand{display:flex;align-items:center}header,.row{justify-content:space-between}header{height:68px;padding:0 3%;background:#151e22;border-bottom:1px solid #354146}.brand{gap:12px;font-size:20px;letter-spacing:-.7px;font-weight:800}.brand svg{color:#ff8451}i{font-style:normal;color:#ff9368}.label,.status,.coords,small{font:600 11px ui-monospace,Consolas,monospace;letter-spacing:1.2px;text-transform:uppercase;color:#a9b9bc}.status{gap:9px;color:#ffbd88}.status:before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 10px currentColor}.ok{color:#8ce3bc}main{height:calc(100dvh - 68px);display:grid;grid-template-columns:1fr clamp(300px,26vw,400px)}section{position:relative;overflow:hidden;min-height:0;background:#11252d}canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}aside{padding:26px;overflow:auto;border-left:1px solid #354146;background:#151e22}button{font:inherit;color:inherit;border:1px solid #435157;background:#192529;border-radius:7px;cursor:pointer;padding:10px 14px}button:hover,button:focus-visible{background:#2a3a3f;border-color:#8ba1a8}button[aria-pressed=true]{color:#ffb08d;border-color:#ef855c;background:#342925}.tools{position:absolute;left:18px;top:18px;gap:6px}.tools button,.zoom button{background:#111a1dec;box-shadow:0 2px 8px #0003;font-size:13px}.zoom{position:absolute;bottom:20px;right:18px;display:grid;gap:5px}.zoom button{width:42px;padding:8px 0;font-size:20px}#fit{font-size:13px;height:38px}.coords{position:absolute;bottom:20px;left:18px;background:#111a1de6;padding:10px;border-radius:6px;pointer-events:none;color:#dfedee}.count{font-size:30px;letter-spacing:-1px;font-weight:700}.row{gap:10px}.line{height:3px;background:#344449;margin:15px 0;border-radius:8px;overflow:hidden}#progress{height:100%;background:#ff8658;width:0}#clock{font:600 18px monospace}.time{color:#adbdc1;font-size:13px;margin-bottom:22px}#players{display:grid;gap:7px;margin:16px 0 24px}.player{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:#1b272c;padding:13px 12px;border-color:#334146}.name{flex:1;min-width:0}.name b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.name small{display:block;margin-top:5px;letter-spacing:0}.dot{width:11px;height:11px;box-shadow:0 0 0 4px #ffffff0a;border-radius:50%}.grid{font:bold 14px monospace;color:#d5e1e1}footer{border-top:1px solid #354146;padding-top:20px;color:#9eafb4;line-height:1.6;font-size:13px}#demo{width:100%;margin-top:12px}.hidden{display:none!important}#message{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:min(85%,370px);background:#131e23f5;padding:24px;border:1px solid #45606a;border-radius:12px;box-shadow:0 12px 32px #0002}h2{font-size:22px;margin:4px 0 10px;letter-spacing:-.5px}p{color:#b8c8cb;font-size:14px;line-height:1.5;margin:8px 0}#refresh{padding:6px 10px;font-size:13px}.compass{position:absolute;right:22px;top:20px;text-align:center;font:bold 12px monospace;color:#fff;text-shadow:0 1px 4px #000;pointer-events:none}.compass:after{content:"";display:block;margin:4px auto;width:14px;height:24px;background:linear-gradient(90deg,#fff 50%,#98b3bc 50%);clip-path:polygon(50% 0,100% 100%,50% 75%,0 100%)}
+@media(max-width:750px){header{padding:0 16px;height:56px}.brand{font-size:18px}.brand svg{width:28px}main{display:block;height:auto}section{height:58dvh;min-height:350px}aside{padding:18px;border:0}.tools{left:10px;top:10px}.tools button{padding:8px}.zoom{bottom:10px;right:10px}.coords{bottom:10px;left:10px;font-size:10px}.compass{top:12px;right:14px}.status{font-size:10px}.count{font-size:24px}}
+</style>
+<header><div class="brand"><svg width="34" height="34" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2"><circle cx="20" cy="20" r="17"/><circle cx="20" cy="20" r="10"/><path d="M20 0v5m0 30v5M0 20h5m30 0h5M20 20 32 8"/><circle cx="20" cy="20" r="3" fill="currentColor"/><circle cx="10" cy="27" r="3" fill="#151e22"/></svg><span>RUST <i>RADAR</i></span></div><span id="status" class="status">Connecting</span></header>
+<main><section><canvas id="map" aria-label="Player map. Drag to pan and scroll to zoom."></canvas>
+<div class="tools"><button id="grid" aria-pressed="true">Grid</button><button id="labels" aria-pressed="true">Monuments</button><button id="names" aria-pressed="true">Names</button></div>
+<div class="compass">N</div><div class="zoom"><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button><button id="fit">Fit</button></div>
+<div class="coords" id="coords">FFA · 3 MIN UPDATES</div>
+<div id="message"><span class="label">Server map</span><h2 id="heading">Connecting to relay</h2><p id="detail">Checking for a current server snapshot.</p><button id="demo">Preview with sample players</button></div>
+</section>
+<aside><div class="row"><span class="label" id="mode">Public · Free for all</span><button id="refresh">Refresh</button></div>
+<div class="row" style="margin-top:24px"><span class="count" id="count">— online</span><span class="label" id="size"></span></div>
+<div id="players"></div>
+<div class="row"><span class="label" id="next">Next snapshot</span><span id="clock">—</span></div><div class="line"><div id="progress"></div></div>
+<div class="time" id="time">Waiting for server</div>
+<footer>Locations are public and update every 3 minutes. Select a player to centre the map. Drag to pan, or use + and − to zoom.<p id="note"></p><button id="back" class="hidden">Return to server</button></footer></aside></main>
+<script>
+const API='https://rust-radar.jollymarcman2446.workers.dev';
+const $=id=>document.getElementById(id),canvas=$('map'),ctx=canvas.getContext('2d');
+const colours=['#ff8155','#83ebfd','#f3dc6e','#c2a2ff','#86eca8','#ff91c6'];
+let data=null,land=null,terrain=null,focused=-1,scale=1,cx=0,cz=0,w,h,step=1,drag=null,demo=false,loading=false,received=0,ageStart=0,offline=false;
+const flags={grid:true,labels:true,names:true};
+function raster(raw){
+ if(!raw)return null;
+ const bytes=atob(raw),im=document.createElement('canvas');im.width=im.height=256;
+ const c=im.getContext('2d'),a=c.createImageData(256,256);
+ const palette=[[31,70,86],[118,144,91],[157,151,117],[204,169,114],[220,229,228],[209,190,143],[100,87,72],[58,57,55],[71,110,79]];
+ for(let i=0;i<65536;i++){
+  const t=bytes.charCodeAt(2*i),v=bytes.charCodeAt(2*i+1),shade=t===0?0.66+Math.min(1,v/32)*.65:1+Math.max(-.28,Math.min(.3,((bytes.charCodeAt(2*i-1)||v)+(bytes.charCodeAt(2*i-511)||v)-2*v)*.026))+(Math.sin(i*142.57)*.035);
+  const col=palette[t]||palette[1];for(let j=0;j<3;j++)a.data[4*i+j]=col[j]*shade;
+  a.data[4*i+3]=255;
+ }
+ c.putImageData(a,0,0);return im;
+}
+function resize(){
+ w=canvas.clientWidth;h=canvas.clientHeight;let d=Math.min(devicePixelRatio||1,2);
+ canvas.width=w*d;canvas.height=h*d;ctx.setTransform(d,0,0,d,0,0);draw()
+}
+const X=x=>w/2+(x-cx)*step,Y=z=>h/2-(z-cz)*step;
+const letter=i=>i>=26?letter(Math.floor(i/26)-1)+String.fromCharCode(65+i%26):String.fromCharCode(65+i);
+function line(x,y,u,v){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.stroke()}
+function draw(){
+ ctx.fillStyle='#122b36';ctx.fillRect(0,0,w,h);ctx.strokeStyle='#ffffff0b';ctx.lineWidth=1;
+ for(let i=0;i<w;i+=46)line(i,0,i,h);for(let i=0;i<h;i+=46)line(0,i,w,i);
+ if(!data)return;
+ const size=data.size,n=data.cells;step=Math.min(w-24,h-24)/size*scale;
+ let l=X(-size/2),top=Y(size/2),s=size*step;
+ if(terrain)ctx.drawImage(terrain,l,top,s,s);
+ else {ctx.fillStyle='#204050';ctx.fillRect(l,top,s,s)}
+ ctx.strokeStyle='#e6f8ff40';ctx.strokeRect(l,top,s,s);
+ ctx.textAlign='center';ctx.font='bold 11px monospace';
+ if(flags.grid)for(let i=0;i<n;i++){
+  let x=l+i*s/n,y=top+i*s/n;
+  line(x,top,x,top+s);line(l,y,l+s,y);
+  ctx.fillStyle='#ffffffdf';ctx.shadowColor='#000';ctx.shadowBlur=4;
+  if(s/n>20){ctx.fillText(letter(i),x+s/n/2,Math.max(16,top+14));ctx.fillText(i,Math.max(10,l+10),y+s/n/2+4)}
+  ctx.shadowBlur=0;
+ }
+ if(flags.labels&&land){
+  const occupied=[];ctx.font='bold 10px system-ui';ctx.lineWidth=3;ctx.strokeStyle='#122127d9';ctx.lineJoin='round';
+  for(let p of land.landmarks){
+   let x=X(p.x),y=Y(p.z),name=p.name.toUpperCase(),len=ctx.measureText(name).width/2;
+   if(x<0||y<0||x>w||y>h)continue;
+   ctx.fillStyle='#f5e9c9';ctx.fillRect(x-2,y-2,4,4);
+   if(occupied.some(([a,b,c])=>Math.abs(x-a)<len+c+6&&Math.abs(y-b)<16))continue;
+   occupied.push([x,y,len]);ctx.strokeText(name,x,y-6);ctx.fillText(name,x,y-6)
+  }
+ }
+ const ordered=data.players.map((p,i)=>i).sort((a,b)=>(a===focused)-(b===focused));
+ let taken=[];
+ for(let i of ordered){
+  let p=data.players[i],x=X(p.x),y=Y(p.z),col=colours[i%colours.length];
+  if(x<0||y<0||x>w||y>h)continue;
+  ctx.beginPath();ctx.arc(x,y,focused===i?14:10,0,7);ctx.fillStyle=col+'55';ctx.fill();
+  ctx.beginPath();ctx.arc(x,y,6,0,7);ctx.fillStyle=col;ctx.fill();ctx.strokeStyle='#10171b';ctx.lineWidth=2;ctx.stroke();
+  if(flags.names||i===focused){
+   ctx.font='bold 12px system-ui';let name=p.name.slice(0,22),width=ctx.measureText(name).width+16;
+   let a=Math.min(w-width-2,Math.max(2,x-width/2)),b=y-34;
+   for(let j=0;j<6 && taken.some(([u,v,r])=>a<u+r&&u<a+width&&Math.abs(v-b)<23);j++)b-=24;
+   if(b<0)b=y+14;taken.push([a,b,width]);ctx.fillStyle='#10171bf2';ctx.fillRect(a,b,width,21);ctx.fillStyle=col;ctx.fillText(name,a+width/2,b+15)
+  }
+ }
+}
+function focusAt(i){
+ focused=i;let p=data.players[i];cx=p.x;cz=p.z;scale=Math.max(scale,2.4);render()
+}
+function fit(){scale=1;cx=cz=0;focused=-1;render()}
+function render(){
+ $('players').replaceChildren();
+ $('count').textContent=data?data.players.length+(demo?' sample':' online'):'— online';
+ $('size').textContent=data?data.size+' m':'';
+ $('message').classList.toggle('hidden',!!data);
+ $('back').classList.toggle('hidden',!demo);$('mode').textContent=demo?'Demo · simulated positions':'Public · Free for all';
+ $('note').textContent=demo?'Sample terrain and names only.':data&&!terrain?'Terrain unavailable. Showing coordinates only.':'';
+ if(data){
+  if(!data.players.length)$('players').textContent='No players online at last update.';
+  data.players.forEach((p,i)=>{
+   const b=document.createElement('button');b.className='player';b.setAttribute('aria-pressed',i===focused);
+   b.innerHTML='<span class="dot"></span><span class="name"><b></b><small></small></span><span class="grid"></span>';
+   b.firstChild.style.background=colours[i%colours.length];b.querySelector('b').textContent=p.name;
+   b.querySelector('small').textContent='X '+p.x+'   Z '+p.z;b.lastChild.textContent=p.grid||'—';
+   b.onclick=()=>focusAt(i);$('players').append(b)
+  })
+ }
+ draw();tick()
+}
+function zoom(f,x=w/2,y=h/2){if(!data)return;let old=scale;scale=Math.max(.45,Math.min(12,scale*f));cx+=(x-w/2)/step*(1-old/scale);cz-=(y-h/2)/step*(1-old/scale);draw()}
+$('plus').onclick=()=>zoom(1.4);$('minus').onclick=()=>zoom(1/1.4);$('fit').onclick=fit;
+for(let id of Object.keys(flags))$(id).onclick=()=>{$(id).setAttribute('aria-pressed',flags[id]=!flags[id]);draw()};
+canvas.onwheel=e=>{e.preventDefault();zoom(e.deltaY>0?.83:1.2,e.offsetX,e.offsetY)};
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=[e.offsetX,e.offsetY,cx,cz]};
+canvas.onpointermove=e=>{
+ if(!data)return;let x=e.offsetX,z=e.offsetY;
+ if(drag){cx=drag[2]-(x-drag[0])/step;cz=drag[3]+(z-drag[1])/step;draw()}
+ $('coords').textContent='X '+Math.round(cx+(x-w/2)/step)+'  /  Z '+Math.round(cz-(z-h/2)/step)
+};
+canvas.onpointerup=e=>{if(data&&drag&&Math.hypot(e.offsetX-drag[0],e.offsetY-drag[1])<5){
+ const i=data.players.findIndex(p=>Math.hypot(X(p.x)-e.offsetX,Y(p.z)-e.offsetY)<14);if(i>=0)focusAt(i)
+}drag=null};canvas.onpointercancel=()=>drag=null;
+function clearMap(){data=land=terrain=null;focused=-1;scale=1;cx=cz=0;$('coords').textContent='FFA · 3 MIN UPDATES'}
+function tick(){
+ let age=data?Math.max(0,Math.floor((Date.now()-received+ageStart)/1000)):0;
+ if(data&&!demo&&age>=420){clearMap();render();return}
+ let next=Math.max(0,180-age);
+ $('status').textContent=demo?'Demo mode':offline?'Reconnecting':!data?'Waiting for server':age>245?'Delayed':'Connected';
+ $('status').classList.toggle('ok',!!data&&!demo&&!offline&&age<=245);
+ $('heading').textContent=offline?'Relay unavailable':'Waiting for Rust';
+ $('detail').textContent=offline?'Trying again automatically.':'Player markers will appear when the server plugin sends a snapshot.';
+ $('clock').textContent=data&&!demo?(next?Math.floor(next/60)+':'+String(next%60).padStart(2,'0'):'Due'):'—';
+ $('progress').style.width=data&&!demo?(100-next/1.8)+'%':'0%';
+ $('time').textContent=demo?'No live data in preview':data?'Updated '+new Date(data.at).toLocaleTimeString()+' · '+Math.floor(age/60)+'m '+age%60+'s ago':'No recent snapshot';
+}
+async function get(path){const r=await fetch(API+path,{cache:'no-store',signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error();return r.json()}
+async function poll(){
+ if(demo||loading)return;loading=true;$('refresh').disabled=true;
+ try{
+  const d=await get('/state');if(demo)return;offline=false;
+  if(d.waiting){clearMap();render();return}
+  if(!Array.isArray(d.players)||!d.size)throw Error();
+  if(data&&data.at>d.at)return;
+  if(data?.revision!==d.revision)clearMap();
+  if(data?.at!==d.at)focused=-1;
+  data=d;ageStart=d.now-d.at;received=Date.now();render();
+  if(!land){const m=await get('/map');if(!demo&&m.revision===d.revision){terrain=raster(m.terrain);land=m;render()}}
+ }catch{if(!demo){offline=true;tick()}}finally{loading=false;$('refresh').disabled=false}
+}
+$('demo').onclick=()=>{
+ demo=true;clearMap();let raw='';
+ for(let y=0;y<256;y++)for(let x=0;x<256;x++){
+  let r=Math.hypot(x-128,y-128),a=Math.atan2(y-128,x-128),v=100-r+11*Math.sin(5*a)+7*Math.cos(9*a)+4*Math.sin(x/5)*Math.sin(y/4);
+  raw+=String.fromCharCode(v<0?0:v<3?5:y<78?4:x>151?3:Math.sin(x/8)+Math.cos(y/8)>.65?8:1,Math.max(0,Math.round(v+32+4*Math.cos(x/5))))
+ }
+ terrain=raster(raw);land={landmarks:[{name:'The Dome',x:0,z:0},{name:'Harbor',x:-340,z:-225},{name:'Outpost',x:200,z:220}]};
+ data={size:1500,cells:10,players:[{name:'Cinder',x:-273,z:191,grid:'D3'},{name:'Echo',x:289,z:-96,grid:'G5'},{name:'Moss',x:-110,z:-340,grid:'E7'},{name:'Atlas',x:43,z:340,grid:'F2'}]};render()
+};
+$('back').onclick=()=>{demo=false;clearMap();render();poll()};$('refresh').onclick=()=>demo?$('back').click():poll();
+window.onresize=resize;resize();poll();setInterval(tick,1000);setInterval(()=>{if(!document.hidden)poll()},15000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();poll()}});
+</script></html>
